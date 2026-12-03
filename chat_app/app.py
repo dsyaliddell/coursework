@@ -13,6 +13,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
     @app.get("/api/health")
     def healthcheck():
+        """Возвращает статус и результат проверки соединения с PostgreSQL"""
         try:
             with db.connection() as conn:
                 with conn.cursor() as cur:

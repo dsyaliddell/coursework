@@ -1,10 +1,11 @@
 import os
 from dotenv import load_dotenv
-
+# Загружаем переменные из файла .env
 load_dotenv()
 
 
 class Config:
+    """Хранит настройки приложения и параметры подключения к PostgreSQL"""
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-key-change-in-prod")
     HOST: str = os.getenv("HOST", "127.0.0.1")
     PORT: int = int(os.getenv("PORT", "5000"))
@@ -17,6 +18,7 @@ class Config:
 
     @property
     def database_dsn(self) -> str:
+        """Собирает строку подключения (DSN) для драйвера psycopg"""
         return (
             f"host={self.DB_HOST} "
             f"port={self.DB_PORT} "
