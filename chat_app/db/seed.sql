@@ -1,0 +1,51 @@
+INSERT INTO roles (name)
+VALUES
+    ('guest'),
+    ('user'),
+    ('admin')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO users (email, username, password_hash, role_id, is_blocked)
+SELECT
+    v.email,
+    v.username,
+    v.password_hash,
+    r.id,
+    v.is_blocked
+FROM (
+    VALUES
+        ('admin@example.com', 'admin_user', 'pbkdf2:sha256:600000$seed$admin_placeholder_hash', 'admin', FALSE),
+        ('alice@example.com', 'alice', 'pbkdf2:sha256:600000$seed$alice_placeholder_hash', 'user', FALSE),
+        ('bob@example.com', 'bob', 'pbkdf2:sha256:600000$seed$bob_placeholder_hash', 'user', FALSE)
+) AS v(email, username, password_hash, role_name, is_blocked)
+JOIN roles r ON r.name = v.role_name
+ON CONFLICT (email) DO NOTHING;
+
+INSERT INTO chats (title, is_group, created_by)
+SELECT 'Общий чат', TRUE, u.id
+FROM users u
+WHERE u.username = 'alice'
+  AND NOT EXISTS (
+      SELECT 1 FROM chats c WHERE c.title = 'Общий чат'
+  );
+
+INSERT INTO chat_members (chat_id, user_id)
+SELECT c.id, u.id
+FROM chats c
+JOIN users u ON u.username IN ('alice', 'bob', 'admin_user')
+WHERE c.title = 'Общий чат'
+ON CONFLICT (chat_id, user_id) DO NOTHING;
+
+INSERT INTO messages (chat_id, sender_id, content)
+SELECT c.id, u.id, m.content
+FROM chats c
+JOIN (
+    VALUES
+        ('alice', 'Всем привет! Начинаем работу над чатом.'),
+        ('bob', 'Привет! Схема БД готова, проверяем подключение.')
+) AS m(username, content) ON TRUE
+JOIN users u ON u.username = m.username
+WHERE c.title = 'Общий чат'
+  AND NOT EXISTS (
+      SELECT 1 FROM messages existing WHERE existing.chat_id = c.id
+  );
