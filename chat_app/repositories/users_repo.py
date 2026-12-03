@@ -5,6 +5,7 @@ class UsersRepository:
     """Репозиторий для доступа к учетным записям пользователей (таблица users)"""
 
     def __init__(self, db: Database) -> None:
+        # Сохраняем объект управления подключениями к PostgreSQL
         self._db = db
 
     def get_by_id(self, user_id: int) -> dict | None:
@@ -13,11 +14,13 @@ class UsersRepository:
             SELECT u.id, u.email, u.username, u.password_hash,
                    u.role_id, r.name AS role, u.is_blocked, u.created_at
             FROM users u
+            -- Подтягиваем строковое имя роли из справочника roles по внешнему ключу role_id
             JOIN roles r ON r.id = u.role_id
             WHERE u.id = %s;
         """
         with self._db.connection() as conn:
             with conn.cursor() as cur:
+                # Передаём параметр через кортеж (%s), чтобы исключить SQL-инъекции
                 cur.execute(query, (user_id,))
                 return cur.fetchone()
 
@@ -28,6 +31,7 @@ class UsersRepository:
                    u.role_id, r.name AS role, u.is_blocked, u.created_at
             FROM users u
             JOIN roles r ON r.id = u.role_id
+            -- Приводим обе стороны к нижнему регистру для регистронезависимого поиска
             WHERE lower(u.email) = lower(%s);
         """
         with self._db.connection() as conn:
@@ -56,6 +60,7 @@ class UsersRepository:
                    u.role_id, r.name AS role, u.is_blocked, u.created_at
             FROM users u
             JOIN roles r ON r.id = u.role_id
+            -- Позволяем войти как по email, так и по username; LIMIT 1 гарантирует одну запись
             WHERE lower(u.email) = lower(%s) OR lower(u.username) = lower(%s)
             LIMIT 1;
         """
@@ -69,6 +74,7 @@ class UsersRepository:
         query = """
             INSERT INTO users (email, username, password_hash, role_id)
             VALUES (%s, %s, %s, %s)
+            -- Не возвращаем password_hash даже на уровне SQL-запроса
             RETURNING id, email, username, role_id, is_blocked, created_at;
         """
         with self._db.connection() as conn:
@@ -100,4 +106,5 @@ class UsersRepository:
         with self._db.connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(query)
+                # Возвращаем все строки списка для последующей обработки в сервисе/маршруте
                 return cur.fetchall()

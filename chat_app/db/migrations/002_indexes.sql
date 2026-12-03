@@ -6,7 +6,7 @@ CREATE INDEX IF NOT EXISTS idx_chat_members_user_id
 CREATE INDEX IF NOT EXISTS idx_chats_title
     ON chats (title);
 
--- Ускоряет выборку сообщений по автору (sender_id)
+-- Ускоряет выборку сообщений по автору 
 CREATE INDEX IF NOT EXISTS idx_messages_sender_id
     ON messages (sender_id);
 

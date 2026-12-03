@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TalkWave</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Боковая панель| профиль пользователя, список чатов и создание нового чата -->
+    <aside class="sidebar">
+      <header class="sidebar-header">
+        <div>
+          <h1>Чаты</h1>
+          <p id="current-user-label" class="muted">Гость</p>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost hidden" type="button">Выйти</button>
+      </header>
+
+      <div id="chat-controls" class="chat-controls hidden">
+        <input id="chat-search-input" type="search" placeholder="Поиск чата..." />
+        <button id="open-create-chat-btn" class="btn btn-primary" type="button">+ Новый чат</button>
+      </div>
+
+      <ul id="chats-list" class="chats-list"></ul>
+    </aside>
+
+    <!-- Окна авторизации / лента сообщений выбранного чата -->
+    <main class="main-panel">
+      <!-- Блок входа и регистрации -->
+      <section id="auth-section" class="auth-card">
+        <div class="auth-tabs">
+          <button id="tab-login" class="tab active" type="button">Вход</button>
+          <button id="tab-register" class="tab" type="button">Регистрация</button>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <label>
+            Email или имя пользователя
+            <input type="text" name="login" required placeholder="alice@gmail.com или Alice" />
+          </label>
+          <label>
+            Пароль
+            <input type="password" name="password" required placeholder="••••••••" />
+          </label>
+          <button class="btn btn-primary" type="submit">Войти</button>
+        </form>
+
+        <form id="register-form" class="auth-form hidden">
+          <label>
+            Email
+            <input type="email" name="email" required placeholder="user@gmail.com" />
+          </label>
+          <label>
+            Имя пользователя (3–32 символа, латиница, цифры, _)
+            <input type="text" name="username" required placeholder="user_123" />
+          </label>
+          <label>
+            Пароль (минимум 6 символов)
+            <input type="password" name="password" required placeholder="••••••••" />
+          </label>
+          <button class="btn btn-primary" type="submit">Зарегистрироваться</button>
+        </form>
+
+        <p id="auth-error" class="error-text"></p>
+      </section>
+
+      <!-- Область чата -->
+      <section id="chat-section" class="chat-workspace hidden">
+        <header class="chat-header">
+          <div>
+            <h2 id="active-chat-title">Выберите чат</h2>
+            <span id="active-chat-meta" class="muted"></span>
+          </div>
+          <input id="message-search-input" type="search" placeholder="Поиск по сообщениям..." />
+        </header>
+
+        <div class="messages-container">
+          <button id="load-older-btn" class="btn btn-ghost hidden" type="button">
+            Загрузить ранние сообщения
+          </button>
+          <div id="messages-list" class="messages-list"></div>
+        </div>
+
+        <form id="message-form" class="message-form">
+          <input
+            id="message-input"
+            type="text"
+            maxlength="2000"
+            placeholder="Напишите сообщение..."
+            autocomplete="off"
+            required
+          />
+          <button class="btn btn-primary" type="submit">Отправить</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Окно создания чата -->
+  <dialog id="create-chat-dialog" class="modal">
+    <form id="create-chat-form" method="dialog" class="modal-content">
+      <h3>Создать чат</h3>
+      <label class="checkbox-row">
+        <input id="chat-is-group" type="checkbox" name="is_group" />
+        Групповой чат
+      </label>
+      <label id="chat-title-label" class="hidden">
+        Название группы
+        <input type="text" name="title" maxlength="120" placeholder="Очень крутое название" />
+      </label>
+      <label>
+        ID участников через запятую (например: 2, 3)
+        <input type="text" name="member_ids" required placeholder="2" />
+      </label>
+      <div class="modal-actions">
+        <button id="cancel-create-chat-btn" class="btn btn-ghost" type="button">Отмена</button>
+        <button class="btn btn-primary" type="submit">Создать +</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
