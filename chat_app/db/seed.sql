@@ -1,4 +1,4 @@
--- Cправочник ролей
+-- Справочник ролей
 INSERT INTO roles (name)
 VALUES
     ('guest'),
@@ -7,6 +7,7 @@ VALUES
 ON CONFLICT (name) DO NOTHING;
 
 -- Добавляем тестовых пользователей (role_id из таблицы roles)
+-- Замените <ВАШ_ХЕШ> на результат команды generate_password_hash(...)
 INSERT INTO users (email, username, password_hash, role_id, is_blocked)
 SELECT
     v.email,
@@ -16,14 +17,14 @@ SELECT
     v.is_blocked
 FROM (
     VALUES
-        ('admin@example.com', 'admin_user', 'pbkdf2:sha256:600000$seed$admin_placeholder_hash', 'admin', FALSE),
+        ('admin@example.com', 'admin_user', '111111', 'admin', FALSE),
         ('alice@example.com', 'alice', 'pbkdf2:sha256:600000$seed$alice_placeholder_hash', 'user', FALSE),
         ('max@example.com', 'max', 'pbkdf2:sha256:600000$seed$max_placeholder_hash', 'user', FALSE)
 ) AS v(email, username, password_hash, role_name, is_blocked)
 JOIN roles r ON r.name = v.role_name
 ON CONFLICT (email) DO NOTHING;
 
--- Cтартовый групповой чат - Общий чат
+-- Стартовый групповой чат - Общий чат
 INSERT INTO chats (title, is_group, created_by)
 SELECT 'Общий чат', TRUE, u.id
 FROM users u

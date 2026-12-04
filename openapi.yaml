@@ -1,0 +1,473 @@
+openapi: 3.0.3
+info:
+  title: Chat Application API
+  version: 1.0.0
+  description: REST API для веб-приложения чата
+
+servers:
+  - url: http://127.0.0.1:5000
+    description: Локальный сервер разработки
+
+tags:
+  - name: Health
+    description: Проверка состояния сервиса и БД
+  - name: Auth
+    description: Регистрация и вход в систему
+  - name: Chats
+    description: Управление чатами
+  - name: Messages
+    description: Получение, отправка, редактирование и удаление сообщений
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Сессионная cookie Flask, выдаваемая после входа (/api/auth/login) или регистрации (/api/auth/register).
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Доступ запрещён
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        username:
+          type: string
+          example: admin_user
+        role:
+          type: string
+          enum: [guest, user, admin]
+          example: admin
+        is_blocked:
+          type: boolean
+          example: false
+
+    Chat:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Общий чат
+        is_group:
+          type: boolean
+          example: true
+        created_by:
+          type: integer
+          example: 2
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        chat_id:
+          type: integer
+          example: 1
+        sender_id:
+          type: integer
+          example: 2
+        content:
+          type: string
+          example: Всем привет! Начинаем работу над чатом
+        created_at:
+          type: string
+          format: date-time
+          example: 2026-12-04T06:00:00Z
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Проверка состояния сервера и подключения к БД
+      responses:
+        "200":
+          description: Сервис и база данных доступны
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  db:
+                    type: string
+                    example: connected
+        "500":
+          description: Ошибка подключения к базе данных
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Регистрация нового пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, username, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: newuser@example.com
+                username:
+                  type: string
+                  example: newuser
+                password:
+                  type: string
+                  format: password
+                  example: Secret123!
+      responses:
+        "201":
+          description: Пользователь зарегистрирован, создана сессия
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400":
+          description: Некорректные данные или пользователь уже существует
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Вход в систему и создание сессии
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+                password:
+                  type: string
+                  format: password
+                  example: "111111"
+      responses:
+        "200":
+          description: Успешный вход
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401":
+          description: Неверные учётные данные
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/chats:
+    get:
+      tags: [Chats]
+      summary: Получение списка чатов текущего пользователя
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Поисковый запрос по названию чата
+      responses:
+        "200":
+          description: Список чатов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Chat"
+        "401":
+          description: Требуется авторизация
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      tags: [Chats]
+      summary: Создание личного или группового чата
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, is_group, member_ids]
+              properties:
+                title:
+                  type: string
+                  example: Команда проекта
+                is_group:
+                  type: boolean
+                  example: true
+                member_ids:
+                  type: array
+                  items:
+                    type: integer
+                  example: [2, 3]
+      responses:
+        "201":
+          description: Чат создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Chat"
+        "400":
+          description: Некорректные параметры чата
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Требуется авторизация
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/chats/{chat_id}/messages:
+    get:
+      tags: [Messages]
+      summary: Получение сообщений чата с курсорной пагинацией и поиском
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: chat_id
+          required: true
+          schema:
+            type: integer
+          description: ID чата
+        - in: query
+          name: before_id
+          schema:
+            type: integer
+          description: Вернуть сообщения с ID меньше указанного (для подгрузки истории вверх)
+        - in: query
+          name: after_id
+          schema:
+            type: integer
+          description: Вернуть сообщения с ID больше указанного (для получения новых сообщений)
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            example: 20
+          description: Максимальное количество сообщений в выборке
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Поиск по тексту сообщений
+      responses:
+        "200":
+          description: Список сообщений
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+        "401":
+          description: Требуется авторизация
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Пользователь не является участником чата и не имеет роли admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Чат не найден
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      tags: [Messages]
+      summary: Отправка нового сообщения в чат
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: chat_id
+          required: true
+          schema:
+            type: integer
+          description: ID чата
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                  example: Привет! Отправляю тестовое сообщение.
+      responses:
+        "201":
+          description: Сообщение отправлено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "400":
+          description: Пустое или некорректное сообщение
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Требуется авторизация
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Нет прав на отправку сообщений в этот чат
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/messages/{message_id}:
+    patch:
+      tags: [Messages]
+      summary: Редактирование сообщения (автор сообщения или admin)
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: message_id
+          required: true
+          schema:
+            type: integer
+          description: ID сообщения
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                  example: Обновлённый текст сообщения
+      responses:
+        "200":
+          description: Сообщение обновлено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "401":
+          description: Требуется авторизация
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Редактировать чужое сообщение может только admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Сообщение не найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      tags: [Messages]
+      summary: Удаление сообщения (автор сообщения или admin)
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: message_id
+          required: true
+          schema:
+            type: integer
+          description: ID сообщения
+      responses:
+        "200":
+          description: Сообщение удалено
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                    example: true
+                  id:
+                    type: integer
+                    example: 10
+        "401":
+          description: Требуется авторизация
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Удалять чужое сообщение может только admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Сообщение не найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
