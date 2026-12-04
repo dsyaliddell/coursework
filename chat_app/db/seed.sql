@@ -7,7 +7,6 @@ VALUES
 ON CONFLICT (name) DO NOTHING;
 
 -- Добавляем тестовых пользователей (role_id из таблицы roles)
--- Замените <ВАШ_ХЕШ> на результат команды generate_password_hash(...)
 INSERT INTO users (email, username, password_hash, role_id, is_blocked)
 SELECT
     v.email,
